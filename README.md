@@ -1,75 +1,80 @@
-# NorBlue | Commercial Intelligence · v1.0
+# NorBlue | Commercial Intelligence · V2.0 / Fase 1
 
-Aplicación BI comercial estática y modular para Industrias Mischen. HTML, CSS y JavaScript sin dependencias externas, CDN, compilación ni servidor de aplicación. El repositorio contiene código y una demostración sintética, **no contiene el histórico real**.
+Primera etapa del escalamiento: consolidación de maestros, importación controlada y migración de V1. Conserva los módulos de análisis originales, añade Datos maestros y auditoría de cargas. HTML/CSS/JS sin CDN ni backend. El ZIP contiene solamente código y pruebas ficticias.
 
-## Publicar en GitHub Pages
+## Instalación y actualización recomendada
 
-1. Descomprime el ZIP. Crea un repositorio (por ejemplo `norblue-bi`).
-2. Copia **el contenido** de la carpeta `NorBlue-BI` en la raíz del repositorio (debe quedar `index.html` en la raíz). Incluye `.nojekyll` si usas Git.
-3. En GitHub entra a Settings → Pages. En Build and deployment selecciona Deploy from a branch, rama `main`, carpeta `/ (root)`, y guarda.
-4. Abre la URL que GitHub muestre, normalmente `https://TU-USUARIO.github.io/norblue-bi/`.
-5. Desde tu celular, pulsa **Importar ventas** y selecciona el Excel original desde tus archivos. Alternativamente, prueba **Cargar datos ficticios** en Administración.
-6. Para offline, abre una vez la web con internet y espera a que el pie indique que la aplicación está disponible offline. Luego prueba recargando sin conexión. Si el navegador ofrece Añadir a pantalla de inicio, puedes usarlo. El navegador puede desalojar la caché: conserva el ZIP y tus respaldos.
+1. Si ya utilizas V1, exporta **Administración → Descargar respaldo JSON**. Guarda ese respaldo fuera de GitHub.
+2. Descomprime el ZIP de V2 y reemplaza los archivos del repositorio existente manteniendo las rutas. `index.html` debe quedar en la raíz. Conserva `.nojekyll` y `.gitignore`.
+3. GitHub: Settings → Pages → Deploy from a branch → `main` → `/ (root)`. Si ya está publicado, basta con actualizar los archivos. Abre la URL existente y recarga; verifica el pie `v2.0 · Fase 1`.
+4. V2 intenta migrar el almacenamiento V1 en el mismo navegador y origen sin borrar la clave anterior. Si cambias de dispositivo u origen, restaura el respaldo V1 desde Administración. V2 guarda en una clave diferente. No ejecutes dos versiones simultáneamente.
+5. En **Datos maestros → Importar maestros**, selecciona el JSON privado `NorBlue-maestros-privado-v2.json` entregado por separado. También existe importación directa del XLSX `SISTEMA DE VENTAS - COBRANZAS 1.0.xlsx`; para pruebas móviles se recomienda el JSON (más pequeño y sin hojas innecesarias). Si venías usando la demo, primero reemplázala por el histórico real o elimina los datos ficticios tras respaldar.
+6. En **Importar ventas**, selecciona `Ventas historicas por cliente.xlsx`. Revisa la vista previa (nuevas, modificadas, iguales, ausentes, reducción de líneas, importes y nuevos maestros provisionales) y confirma. Después utiliza solamente ese formato para actualizaciones periódicas.
+7. Verifica Calidad de datos, Datos maestros y las pestañas de ventas. Exporta un respaldo completo V2. Guarda los datos y los respaldos de forma privada, no en el repositorio.
+8. Para probar offline, abre la web con internet, espera a que se registre el service worker, recarga y prueba sin conexión. La caché y los datos pueden ser desalojados por el navegador. El JSON privado no está en la caché del sitio.
 
-No se necesita Node, Python ni instalación para usar GitHub Pages. La prueba automatizada sí usa Node. No se ha publicado el sitio ni verificado en un dispositivo móvil físico.
+## Fuentes y reglas de maestros
 
-## Uso local sin internet
+- `CARTERA`: perfiles por RUC/DNI como texto; `CLIENTES 2.0` sirve para contrastar campos presentes en ambas fuentes, no sustituye valores. Los conflictos de un mismo identificador dentro de CARTERA se conservan en auditoría y se omite el campo discrepante. No se inventa el identificador de una fila sin documento válido. Se mantienen los clientes sin compras.
+- `PARAMETROS 2.0`: catálogo de productos N:R, equivalencias y costos vigentes T:W; listas superiores de asesores, vendedores, ciudades, clasificación, condición de pago y comprobante; tabla inferior de tipo de cambio. Las familias y marcas que se infieren del nombre se señalan como propuestas. El factor DEF se utiliza solo cuando la familia es DEF y la unidad resultante LT. Los envases vacíos no aportan litros de DEF.
+- `HISTORIAL COSTOS`: costos por producto, periodo, fecha, moneda y equivalencia PEN. No se sustituye un costo histórico por el vigente. No se calculan márgenes en esta fase.
+- `METAS MENSUALES APP`: metas de empresa por periodo, indicador y unidad, independientes de las cuotas por asesor. Se conservan estados y observaciones. No se inventan metas individuales a partir de escalas de comisión.
+- `HISTORIAL ASIGNACIONES`: trazabilidad de cambios; no reescribe las ventas históricas.
+- No se importan saldos de cobranza, credenciales, usuarios de actualización, documentos, ni ventas de la hoja VENTAS. El único origen de facturación en BI continúa siendo el archivo histórico de 11 columnas.
+- Importación maestra: conserva campos existentes (incluidos vacíos editados), incorpora campos ausentes y reemplaza valores de registros provisionales no editados por los del maestro. Las listas históricas se combinan por claves; tasas y metas ya existentes no se sobrescriben. Corrige o completa desde Datos maestros. Costos históricos con valores distintos pueden coexistir para revisión. Auditoría de conflictos conserva la evidencia de origen aunque el usuario corrija el perfil posteriormente.
+- El JSON de maestros es un intercambio independiente, no un respaldo completo. Contiene información personal y comercial; mantenlo privado. No incluye ventas ni contactos CRM.
 
-En escritorio descomprime y abre `index.html` (no abras dentro del ZIP). Los scripts clásicos y gráficos SVG no hacen solicitudes a CDN. La persistencia bajo `file://` depende del navegador. Para una dirección local estable, desde la carpeta ejecuta `python -m http.server 8080` si tienes Python y abre `http://localhost:8080/`. No requiere conexión externa. En móvil, se recomienda GitHub Pages y la caché offline del service worker.
+## Motor de importación V2
 
-## Importación
+- `Importar ventas`: histórico completo. Las facturas ausentes se eliminan del histórico **solo tras confirmar**. `Administración → Agregar / actualizar facturas`: incremental, conserva facturas no incluidas.
+- Vista previa no modifica la base; cancelar o cerrar conserva el estado. Compara cada factura por sus líneas y metadatos (sin depender del orden ni número de fila). Las facturas coincidentes se sustituyen como conjunto completo, nunca se anexan líneas duplicando importes. Alerta si se reduce el número de líneas. No utilizar archivos con fragmentos de factura.
+- Bloquea cargas con filas que carecen de campos esenciales o facturas con metadatos contradictorios. Los importes ausentes, repetidos o contradictorios quedan no valorizados, previa advertencia. Los posibles duplicados dentro de una factura se conservan para revisión.
+- Los maestros, perfiles, cuotas, contactos, diseños y parámetros no se reinician al importar ventas reales. Nuevos clientes y productos se registran provisionalmente; nuevos factores de conversión quedan pendientes. El histórico de importaciones registra hasta 100 eventos, con totales PEN y USD separados.
+- Guarda el nuevo estado antes de aplicarlo en memoria; si el almacenamiento falla, la carga no sustituye el estado anterior. No es una base de datos transaccional multiusuario. Los cambios desde dos pestañas simultáneas no se coordinan.
+- Se conserva la clave original por número de factura normalizado, suponiendo un emisor y serie identificables. Para varios emisores será necesario ampliar la clave.
 
-- XLSX sin contraseña (hoja Ventas históricas o primera hoja), CSV UTF-8 delimitado por coma o punto y coma. Encabezados originales: Cliente, RUC / DNI, Fecha de factura, Factura, Asesor de la venta, Producto o presentación, Cantidad, Condición de pago, Moneda, Total factura S/ (una vez), Total factura US$ (una vez).
-- El lector XLSX usa ZIP/OOXML y `DecompressionStream('deflate-raw')` nativo. Si tu navegador no lo soporta, guarda la hoja como CSV UTF-8 y vuelve a importar. No soporta XLS antiguo, libros protegidos, fechas 1904 o fórmulas sin resultado guardado. Conserva identificadores como texto (ceros a la izquierda).
-- Importar ventas reemplaza el histórico; Administración → Agregar / actualizar facturas permite cargar archivos incrementales. Una factura coincidente se reemplaza por sus líneas completas del archivo nuevo tras confirmación; no uses fragmentos de factura. Se agrupa por número de factura normalizado, suponiendo que es único para la empresa y serie.
-- Importe de factura se cuenta una vez. Si hay importe contradictorio, repetido o ausente, la factura queda sin valorización y aparece una observación. Si metadatos de factura chocan, se excluye del modelo. No se atribuyen importes de factura multiproducto a líneas. Las posibles líneas repetidas se conservan para revisión. Una sola factura por número; si en el futuro hay varias empresas emisoras, ampliar la clave.
-- Monedas PEN y USD separadas. En filtro Todas se muestran las dos en el componente Facturación por moneda, mientras los KPIs monetarios generales usan PEN. Las ventas no se interpretan como netas de IGV ni como cobranza. No hay conversión cambiaria automática.
-- Volumen DEF únicamente según catálogo; formatos NORBLUE con litros explícitos se proponen automáticamente. Valida el maestro. Granel queda pendiente hasta marcar la confirmación en Administración o editar su factor en Productos. Envases vacíos no son litros DEF. No se calculan márgenes ni ingresos por producto sin costo/precio por línea.
+## Arquitectura modular
 
-## Operación
+```text
+config/defaults.js          páginas, widgets, valores predeterminados
+js/services/master-data.js extracción, validación, normalización y combinación de maestros
+js/core/store.js           esquema V2, migración V1, persistencia y respaldos
+js/core/import.js          lector XLSX/CSV; lectura selectiva de hojas
+js/core/import-plan.js     planificación de cargas, conciliación, confirmación y auditoría
+js/core/model.js           modelo de facturas, catálogo y filtros
+js/core/analytics.js       métricas de ventas, clientes y cuotas
+js/core/ui.js              componentes visuales y tablas
+js/modules/masters.js      administración y edición de maestros
+js/modules/                módulos BI originales (ventas, asesores, clientes, inteligencia, administración)
+js/app.js                  navegación, eventos, diseñador y coordinación
+css/                       tema y diseño adaptable
+sw.js                      caché offline de código
+manifest.webmanifest       PWA
+tests/                     pruebas automatizadas sin datos reales
+```
 
-Pestañas: Resumen ejecutivo, Histórico de ventas, Asesores, Cuotas, Cartera, Recuperación, Productos, Inteligencia, Calidad de datos, Administración. Cada una es configurable desde **Editar panel**. Se pueden agregar componentes, quitar, ocultar, reordenar por flechas o arrastrar en escritorio, cambiar título y ancho, y cambiar barra/línea/tabla en gráficos compatibles. Crear paneles personalizados desde navegación. No hay editor libre de fórmulas: los cálculos son módulos JS revisables. Para exportar, usa CSV de tablas, Imprimir/PDF del navegador y respaldo JSON.
+Para añadir un componente, registra `NB.register(id, titulo, ancho, render, tiposOpcionales)` y añádelo a `NB.layouts`. No mezclar lógica de importación con cálculos o widgets. Si se agregan scripts, declarar en index.html y sw.js. Versionar caché en cada despliegue. Los diseños personalizados anteriores se conservan; para agregar el historial de importaciones a Calidad de datos, usa Editar panel o Restaurar diseño.
+
+## Validaciones y límites
+
+Ejecutar `node tests/model.test.cjs` y `node tests/master-import.test.cjs`. Pruebas de lógica: migración V1, protección de ediciones, filtros, equivalencias, repetición de facturas, reemplazo vs incremental, faltantes, reducción de líneas, rollback ante error de persistencia, y render lógico de los componentes. Se comprobó también el modelo con matrices extraídas de los dos libros reales. No se incluyen esas matrices en el código. La interacción de navegador, importación XLSX directa y caché PWA no quedaron validadas de extremo a extremo; probar en GitHub Pages primero.
+
+Se conserva `localStorage` de V1 en esta etapa (aprox. 0,9 MB para los datos reales iniciales, sin contar la copia de V1 ni futuras gestiones); IndexedDB y autenticación quedan para la siguiente fase de infraestructura. Las cuotas de almacenamiento dependen del navegador. No hay sincronización entre dispositivos. Los tipos de cambio y costos se almacenan y editan, pero no se aplican automáticamente al cálculo de ingresos, márgenes o utilidad. Las metas corporativas se muestran como registros, no como nuevos indicadores de cumplimiento en esta fase. No se incluye conciliación de precios unitarios de VENTAS ni módulos de cobranza, rentabilidad o pronóstico avanzados.
+
+El lector XLSX utiliza `DecompressionStream('deflate-raw')`, ZIP/OOXML y resultados de fórmulas guardados. En navegadores sin soporte, usar CSV UTF-8 para ventas y el JSON privado para maestros. No admite XLS antiguo o cifrado, ni fechas de Excel 1904. Bajo `file://` la persistencia depende del navegador; en escritorio puede usarse `python -m http.server 8080` y `http://localhost:8080/` sin internet. Para móvil usar GitHub Pages.
+
+## Privacidad
+
+GitHub Pages es público para el código y no aporta autenticación empresarial. No subir Excel, CSV, JSON privados ni copias de seguridad. `.gitignore` ayuda pero no evita cargas manuales. Los datos se procesan en el navegador y quedan en almacenamiento local sin cifrado adicional de la aplicación. Utilizar un repositorio y origen confiables; no ejecutar código de terceros no revisado. Eliminar datos de navegador puede perder la información; hacer respaldos regulares. Para producción multiusuario se requiere infraestructura autenticada y controles de acceso.
+
+## Funciones BI que se conservan
 
 ### Filtros y cálculos
 
-- Año, mes, día (requiere año/mes), fechas personalizadas, asesor, moneda, cliente, marca, producto, condición de pago, sector, ubicación y canal (estos últimos dependen de fichas enriquecidas).
+- Año, mes, día (requiere año/mes), fechas personalizadas, asesor de la venta, asesor asignado, clasificación comercial, familia, moneda, cliente, marca, producto, condición de pago, sector, ubicación y canal (estos últimos dependen de fichas enriquecidas).
 - El corte se limita al último día disponible. Comparación YoY usa los mismos días del año anterior; no hay datos anteriores fuera de la cobertura. Si el histórico inicia dentro del periodo comparable, la cobertura puede ser parcial. La selección de producto/marca restringe los importes a facturas que contienen el producto, no su ingreso específico.
 - Cuotas mensuales por asesor y unidad PEN/USD/L. Los filtros de año, mes, asesor y moneda seleccionan cuotas; el avance se mide desde inicio del mes hasta el corte. Calendario lunes-viernes, sin feriados. Proyección lineal, no pronóstico garantizado.
 - Cartera: filtros identifican clientes históricos; el ciclo usa todas las compras del cliente hasta corte. Mediana de intervalos entre fechas distintas de compra; nuevo/compra única si solo una fecha, retraso relativo si tiene recurrencia. Umbrales iniciales 1.25/1.75/2.5, editables. Clientes con mayor valor histórico primero en recuperación. Ficha de cliente editable, registro de contacto, fecha siguiente, acción abierta/cerrada.
 - Inteligencia: ABC/Pareto, RFM, cohortes, acumulado móvil 12 meses, coocurrencia, movimientos de cartera y variaciones mensuales. Las cohortes usan primera compra observada; no se infiere causa de abandono. Los primeros periodos móviles pueden tener cobertura incompleta.
 
-## Arquitectura y mantenimiento
-
-```
-index.html               estructura y carga de módulos
-css/theme.css            paleta, componentes, gráficos y tablas
-css/layout.css           navegación, grid, responsive e impresión
-config/defaults.js       módulos, widgets iniciales y umbrales
-js/core/store.js         persistencia y exportaciones
-js/core/import.js        lectura XLSX/CSV y normalización
-js/core/model.js         factura, detalle, catálogo, filtros y volumen
-js/core/analytics.js     KPIs, series, RFM, clientes, cuotas
-js/core/ui.js            componentes gráficos, tablas y formato
-js/modules/sales.js      ventas y productos
-js/modules/advisors.js   asesores y metas
-js/modules/customers.js  cartera, recuperación y ficha CRM
-js/modules/insights.js   análisis de inteligencia
-js/modules/admin.js      calidad, parámetros, respaldo y demo
-js/app.js                estado de navegación, eventos y diseñador
-sw.js                    caché offline de archivos estáticos
-manifest.webmanifest     metadatos de aplicación instalable
-icon.svg                 icono tipográfico de prueba
-tests/model.test.cjs     pruebas automatizadas de lógica
-```
-
-Para agregar un widget, registra `NB.register(id, titulo, ancho, render, tiposOpcionales)` en un módulo, luego incluye el ID en `NB.layouts` si debe venir por defecto. `render(ctx, widget)` recibe `m` (modelo), `s` (selección), `f` (filtros), `cs` (cartera), `c` (moneda). Usa `NB.ui.esc()` para texto no confiable. Si agregas archivos, cárgalos en index.html y añádelos a la lista FILES de sw.js. Incrementa la versión de caché cuando despliegues cambios significativos. Diseños guardados mantienen su configuración; usa Restaurar diseño para aplicar nuevos defaults.
-
-Prueba de lógica: `node tests/model.test.cjs`. Se usan datos sintéticos. Verificación adicional realizada durante desarrollo con los valores del Excel original extraídos a una matriz: reconciliación de importes por moneda, conteos y render lógico de los componentes. El entorno de desarrollo bloqueó navegación Chromium; queda pendiente el ensayo de interacción real (incluida la importación XLSX en navegador y service worker) en GitHub Pages. Prueba primero con demo.
-
-## Privacidad y respaldos
-
-No publiques Excel, CSV reales, respaldos ni capturas con clientes en un repositorio. `.gitignore` ayuda, pero no garantiza privacidad si se suben archivos manualmente. El código no envía datos a un servidor; `localStorage` guarda información en el navegador y puede perderse al borrar datos, usar incógnito o cambiar de dominio/dispositivo. GitHub Pages es hosting estático, no proporciona autenticación de la aplicación ni almacenamiento compartido. No es un entorno de producción seguro para información sensible: valida con TI antes del uso empresarial. Exporta respaldo JSON regularmente, guárdalo fuera del repositorio y restaura manualmente en el dispositivo de destino. No hay sincronización multiusuario.
-
-## Siguientes iteraciones
-
-Validar factores y granel, días laborables y cuotas reales; enriquecer maestro de clientes; incluir costos por SKU, importes por línea, descuentos, IGV, notas de crédito, tipo de cambio y cobranzas; incorporar métricas de rentabilidad, stock y logística; migrar a un backend autenticado con base de datos y roles si se requiere multiusuario; diseñar pronósticos estadísticos cuando exista volumen y calidad suficiente. La v1 no implementa machine learning ni un editor de fórmulas personalizado.
+Los filtros de maestro reflejan la clasificación y asignación actual, no una reconstrucción histórica de la cartera. Los cálculos monetarios permanecen separados por moneda; los filtros por producto/familia muestran facturas que contienen los productos, no ingresos por línea. Los nueve clientes maestros sin compra registrada se consultan en Datos maestros, no se cuentan como compradores.
