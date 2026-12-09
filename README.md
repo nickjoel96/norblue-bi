@@ -78,3 +78,47 @@ GitHub Pages es público para el código y no aporta autenticación empresarial.
 - Inteligencia: ABC/Pareto, RFM, cohortes, acumulado móvil 12 meses, coocurrencia, movimientos de cartera y variaciones mensuales. Las cohortes usan primera compra observada; no se infiere causa de abandono. Los primeros periodos móviles pueden tener cobertura incompleta.
 
 Los filtros de maestro reflejan la clasificación y asignación actual, no una reconstrucción histórica de la cartera. Los cálculos monetarios permanecen separados por moneda; los filtros por producto/familia muestran facturas que contienen los productos, no ingresos por línea. Los nueve clientes maestros sin compra registrada se consultan en Datos maestros, no se cuentan como compradores.
+
+# V3.0 — Intelligence | actualización de interfaz y gestión comercial
+
+Esta versión conserva el esquema de respaldo V2 y la clave de localStorage de V2 para evitar migraciones destructivas. Se identifica como V3.0 en el pie de la aplicación. **No se incluyen archivos de clientes, ventas ni maestros privados en el ZIP.** Realiza respaldo JSON antes de actualizar. Sustituye todos los archivos del repositorio, incluidos `sw.js`, `css/modern.css` y los nuevos módulos. No borres los datos del sitio para forzar una actualización sin respaldo.
+
+## Navegación
+
+Cinco áreas principales: Inicio; Ventas y desempeño (ventas, asesores, cuotas, productos); Clientes (cartera, recuperación, inteligencia); Datos maestros (clientes y catálogo, costos/metas/TC, auditoría); Control y ajustes (calidad y administración). Mis paneles aparece si existen paneles personalizados. Se mantienen las claves anteriores de cada panel. Al abrir V3 por primera vez, los nuevos gráficos se agregan a diseños guardados no vacíos de las pestañas correspondientes; las posiciones, títulos y componentes previos se conservan. Se pueden mover, ocultar o quitar desde Editar panel. Los diseños no personalizados usan la configuración V3 directamente.
+
+## Edición masiva de maestros
+
+En Datos maestros, selecciona la tabla. Busca por cualquier campo, filtra por dimensiones (asesor, segmento, ubicación, marca, familia, periodo, etc.), ordena y pagina (25/50/100). Clientes y productos ofrecen filtro de fichas incompletas. Exportar filtrados incluye todas las filas coincidentes, no solo la página visible. Exportar todo incluye toda la tabla. Exportar maestros XLSX genera un libro con seis hojas editables: Clientes, Productos, Tipos de cambio, Metas corporativas, Costos históricos y Costos vigentes. Los catálogos de listas y la auditoría se gestionan como antes; el respaldo JSON conserva además listas, asignaciones y conflictos.
+
+1. Exporta la tabla o libro, conserva el nombre de la hoja y todos los encabezados. Para importar un libro de varias hojas, selecciona Importar edición XLSX en cada tabla correspondiente; cada confirmación constituye una transacción independiente.
+2. Edita los valores de las columnas. Las claves deben conservarse. Las claves son RUC/DNI, descripción normalizada, periodo para TC, periodo+indicador+unidad para metas, producto+periodo+vigencia+moneda para costos históricos, producto+vigencia+moneda para costos vigentes. Una clave nueva se interpreta como alta; no renombra ni borra la anterior. Para datos sin vigencia de costo vigente ya existentes se conserva la vigencia vacía.
+3. Las celdas vacías no eliminan valores existentes. Escribe `[BORRAR]` para limpiar un campo no clave. Los identificadores se exportan como texto, incluso si contienen ceros iniciales. No uses fórmulas para edición masiva; el lector interpreta valores almacenados, no calcula fórmulas.
+4. Importa desde la tabla y revisa altas, cambios, registros sin cambios y errores. Un error bloquea todo el lote. No se eliminan ventas ni contactos. No se publican los archivos exportados.
+5. Los costos históricos de productos que ya no están en catálogo se conservan como referencias de origen. No se permiten altas de costos para productos desconocidos.
+
+## Recuperación y riesgo comercial
+
+El motor `js/services/recovery.js` agrupa las facturas por cliente y por fecha de compra. Usa las últimas seis diferencias entre fechas distintas. El ciclo ajustado es el mayor entre la mediana y el P75, de modo que una compra irregular no se penalice automáticamente. Para una sola compra o ninguna se aplica una clase específica. Alta confianza = tres o más intervalos; baja = uno o dos; no constituye calibración estadística.
+
+Semáforo: retraso = recencia / ciclo ajustado. Se mantienen los umbrales editables del panel Parámetros: activo hasta 1,25; alerta hasta 1,75; riesgo hasta 2,5; crítico por encima, según configuración local. Los clientes con una única compra se separan como nuevos o compra única, conforme a los días configurados. Una caída de al menos 50% puede elevar de Activo a Alerta si existen tres o más intervalos y dos periodos de 90 días comparables, con compra previa en al menos dos fechas. La tendencia utiliza DEF en litros si existe volumen previo y factores completos; en otro caso se usa facturación de una sola moneda homogénea; si no hay cobertura suficiente no se calcula. La ventana de facturación anual usa 365 días hasta el corte y la moneda elegida. No se mezclan PEN y USD.
+
+Score conductual = 80% nivel base de estado (Activo 0, Nuevo 10, Alerta 40, Riesgo 70, Inactivo crítico 100, Compra única 35, Sin compras 15) + 20% magnitud de la caída negativa acotada a 100; sin tendencia suficiente, este segundo componente aporta cero. Prioridad = 65% score conductual + 25% rango percentil de facturación positiva 365d en la población filtrada + 10% urgencia de agenda (vencida/hoy 100, sin fecha 50, programada 0). No es probabilidad de churn; su uso es operativo y debe calibrarse mediante contactos reales. Las etiquetas de estado no afirman abandono confirmado. La fecha de corte de ventas es la del histórico filtrado; la agenda se evalúa a fecha actual. Los maestros reflejan asignación actual, no necesariamente la vigente en cortes históricos. La cola incluye estados no activos y activos con tareas vencidas. Para una mejor estimación de riesgo, validar estacionalidad, devoluciones/notas de crédito, cambios de demanda y causas comerciales con los asesores. No usar como score crediticio.
+
+## Visualización y modularidad
+
+- `css/modern.css`: capa de diseño responsivo, agrupación y tablas; no modifica fórmulas.
+- `js/core/xlsx-export.js`: escritor OOXML XLSX sin dependencias remotas; encabezado con estilo, filtro automático y fila congelada. Los datos textuales no se escriben como fórmulas.
+- `js/services/master-bulk.js`: planeación y validación de cambios de maestros, independiente del DOM.
+- `js/services/recovery.js`: reglas de cartera y score, independiente del DOM.
+- `js/core/stat-charts.js`: histogramas (Sturges, máximo 15 clases) y dispersión SVG con tooltip, ficha por punto y alternativa de tabla.
+- `js/modules/recovery-v3.js`: visualización de cartera, cola con filtros, exportación XLSX y nuevos widgets de análisis.
+- `js/app.js`: cinco áreas de navegación y subtabs; configuración de tipo histograma/dispersión/tabla.
+
+## Verificación V3
+
+`node tests/model.test.cjs`, `node tests/master-import.test.cjs`, `node tests/v3.test.cjs` validan modelo, migración, importación, persistencia transaccional, cartera, tipos de gráficos, validación masiva y generación XLSX. Se realizó una prueba adicional en Chromium con HTML/CSS/JS cargados en memoria y almacenamiento simulado (viewport 390 px), utilizando el maestro privado y el Excel real: 327 clientes, filtro FLOTA 139, exportación/reimportación 139 sin cambios, 2.557 líneas y 2.336 facturas, importes PEN 3.996.772,98 y USD 186.126,55, tres gráficos de recuperación y sin errores JavaScript observados en el recorrido. Navegación HTTP y file:// bloqueadas por la política del entorno; PWA instalada, persistencia real y comportamiento en dispositivos físicos quedan pendientes de prueba en GitHub Pages.
+
+## Siguientes etapas
+
+Priorizar IndexedDB y respaldos versionados, trazabilidad de cambios por campo, validación longitudinal del score con resultados CRM y una capa de acceso autenticada cuando se requiera sincronización multiusuario. `localStorage` sigue siendo una limitación de capacidad y no ofrece cifrado propio. Los archivos privados deben almacenarse fuera del repositorio. Los márgenes exactos por producto siguen sujetos a información de precio/importe de línea y costo histórico. No se mezclan estimaciones con datos confirmados.

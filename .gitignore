@@ -1,0 +1,10 @@
+*.xlsx
+*.xls
+*.csv
+*respaldo*.json
+backups/
+data/
+.DS_Store
+
+*maestros*privad*.json
+*master*private*.json
